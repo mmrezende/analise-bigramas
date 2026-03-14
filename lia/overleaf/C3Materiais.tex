@@ -1,0 +1,30 @@
+
+\chapter{MATERIAL E MÉTODOS}\label{material}
+
+A \gls{ufmt}, fundada em 10 de dezembro de 1970, é uma instituição pública de ensino superior que possui atualmente 93 cursos de graduação presenciais, distribuídos em quatro \textit{campi}: Araguaia, Cuiabá (sede), Sinop e Várzea Grande. A população-alvo desta pesquisa é composta pelas coordenações de todos os cursos de graduação presenciais da \gls{ufmt}.
+
+Esta investigação caracteriza-se como um estudo de abordagem quantitativa, com delineamento descritivo e exploratório. O objetivo principal é identificar e analisar as ações desenvolvidas pelas coordenações dos cursos de graduação no que tange às práticas institucionais de acompanhamento de seus egressos.
+
+\section{Coleta de Dados}
+
+A coleta de dados ocorreu por meio de questionários estruturados, enviados às coordenações dos cursos de graduação presenciais da \gls{ufmt}, entre 11 de junho e 2 de setembro de 2025. O instrumento foi elaborado a partir de estudos sobre políticas institucionais de acompanhamento de egressos e validado por especialistas da área, assegurando clareza, pertinência e alinhamento com os objetivos da pesquisa.
+
+O questionário combinou questões fechadas com alternativas pré-definidas para a obtenção de informações padronizadas e quantitativas, além de questões abertas, destinadas a captar percepções, experiências e sugestões dos respondentes. Essa estratégia buscou garantir, simultaneamente, a comparabilidade dos dados e a possibilidade de aprofundamento qualitativo na análise dos relatos.
+
+As perguntas abrangeram aspectos como a existência de ações sistematizadas para o acompanhamento de egressos, os instrumentos utilizados (por exemplo, pesquisas de satisfação, bases de dados e redes de ex-alunos), a frequência dessas práticas, os setores envolvidos e a utilização dos resultados para a melhoria dos cursos. Também foram incluídas questões sobre os principais desafios enfrentados pelas coordenações e as estratégias adotadas ou desejadas para fortalecer o vínculo com os egressos.
+
+A aplicação ocorreu de forma remota, por meio de uma plataforma digital segura e compatível com diferentes dispositivos, o que facilitou o acesso e incentivou a participação. No total, o questionário reuniu nove perguntas objetivas e seis dissertativas, detalhadas no apêndice em sua versão original no Google Formulários.
+
+\section{Análise de Dados}
+
+A avaliação das respostas aos questionários seguiu diferentes etapas, descritas a seguir. Todas as análises foram realizadas com o auxílio do software R \cite{R2025}.
+
+
+As questões objetivas permitiram a organização de um banco de dados quantitativo, cuja análise foi conduzida por meio de estatísticas descritivas. Foram calculadas frequências absolutas e relativas, apresentadas em formato de tabelas e gráficos para facilitar a interpretação dos resultados.
+
+As respostas discursivas foram analisadas com base em técnicas de mineração de texto, por meio da aplicação do algoritmo \gls{pvdbow}, pertencente à arquitetura do modelo \textit{doc2vec}. Essa abordagem permite transformar documentos textuais em vetores densos de dimensão fixa, capazes de representar, de forma compacta, relações semânticas entre palavras e contextos documentais, mesmo sem considerar a ordem das palavras.
+
+Antes da modelagem, os textos foram submetidos a uma etapa de pré-processamento a fim de garantir maior qualidade e consistência na representação semântica. Essa etapa incluiu a remoção de pontuações, caracteres especiais, números e \textit{stopwords} (termos de baixa carga informacional, como ``e'', ``de'' e ``para''). Os textos foram convertidos para letras minúsculas e submetidos à lematização, um processo que reduz as palavras à sua forma canônica, mantendo a raiz semântica relevante. A lematização  foi realizada por meio do pacote \texttt{udpipe} \cite{udpipe2024}, que automatiza as etapas de pré-processamento e anotação morfossintática. Além disso, também foram obtidos os cálculos das pontuações \gls{rake} para a obtenção das palavras-chave.
+
+Com os vetores já gerados pelo \textit{doc2vec}, foi realizada uma análise de similaridade semântica com o objetivo de identificar padrões recorrentes, convergências de discursos e lacunas temáticas nas ações relatadas pelas coordenações. Essa etapa forneceu subsídios para mapear boas práticas institucionais e refletir sobre estratégias mais eficazes de acompanhamento de egressos, contribuindo para o fortalecimento das políticas institucionais voltadas à permanência, vínculo e avaliação de impacto dos cursos superiores.
+

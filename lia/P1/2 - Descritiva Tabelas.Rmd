@@ -1,0 +1,285 @@
+---
+title: "Relatório Egressos"
+output:
+  html_document:
+    code_folding: hide
+    toc: yes
+    toc_depth: 4
+    number_sections: no
+  pdf_document:
+    toc: yes
+    toc_depth: 4
+  word_document:
+    toc: yes
+    toc_depth: 4
+---
+
+```{r,message=FALSE,warning=FALSE}
+library(stringr)
+require(stopwords)
+require(textclean)
+```
+
+```{r setup, include=FALSE,message=FALSE,warning=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+library(readxl)
+source("Funcoes_auxiliares_egressos_final2.R")
+mostrar_titulos <- FALSE  # mude para TRUE se quiser mostrar o título de cada pergunta
+
+
+# Helpers para impressão segura de objetos possivelmente NULL/ausentes
+safe_print_plot <- function(obj) { if (!is.null(obj)) try(print(obj), silent = TRUE) }
+
+safe_print_kbl <- function(obj) {
+  if (is.null(obj)) return(invisible(NULL))
+  # Se for um kable/kableExtra, retorne o objeto para o knitr renderizar
+  if (inherits(obj, c("knitr_kable", "kableExtra"))) {
+    return(obj)
+  }
+  # Se vier como HTML/markdown em string, emita como AS-IS
+  if (is.character(obj)) {
+    return(knitr::asis_output(paste(obj, collapse = "
+")))
+  }
+  # Caso geral: retorne o objeto (sem print())
+  obj
+}
+```
+
+
+```{r,message=FALSE,warning=FALSE}
+# Leitura dos dados
+dados1 <- read_excel("dados_egressos_completo.xlsx", sheet = "dados")
+dicionario <- read_excel("dados_egressos_completo.xlsx", sheet = "perguntas")
+depara <- read_excel("dados_egressos_completo.xlsx", sheet = "deparametodos")
+names(dados1) <- dicionario$var
+```
+
+
+# analisando as repetições
+```{r}
+dados1 %>%
+  arrange(p1_nome_curso3, p3_turno_curso, p0_carimbo) %>%  # ordena também pela data
+  group_by(p1_nome_curso3, p3_turno_curso) %>%
+  mutate(ordem = row_number()) %>%  # cria ordem dentro do grupo
+  filter(n() > 1) %>%               # mantém só grupos com repetição
+  ungroup()
+```
+
+```{r}
+# Exemplo: base de dados chamada dados
+dados_filtrados <- dados1 %>%
+  arrange(p1_nome_curso3, p3_turno_curso) %>%   # organiza
+  group_by(p1_nome_curso3, p3_turno_curso) %>%  # agrupa por curso+turno
+  slice_head(n = 1) %>%                         # pega só o primeiro
+  ungroup()
+
+dados1=dados_filtrados
+```
+
+```{r,message=FALSE,warning=FALSE}
+depara_p13 <- depara %>%
+  filter(variavel == "p13_info_coletadas" & tipo=="parte") %>%
+  select(de, para)
+
+
+dados1$p13_info_coletadas <- str_replace_all(
+    dados1$p13_info_coletadas,
+    pattern = fixed(depara_p13$de, ignore_case = TRUE),
+    replacement = depara_p13$para
+  )
+
+dados1$p13_info_coletadas
+```
+
+
+```{r,message=FALSE,warning=FALSE}
+# função que aplica de/para em uma coluna
+aplica_depara <- function(dados, depara, var){
+  d <- depara %>%
+    filter(variavel == var) %>%
+    select(de, para)
+  
+  dados %>%
+    left_join(d, by = setNames("de", var)) %>%
+    mutate(!!sym(var) := coalesce(para, .data[[var]])) %>%
+    select(-para)
+}
+
+# lista de variáveis que precisam de substituição
+variaveis <- c("p9_metodos", "p11_nome_projeto","p13_info_coletadas","p14_facilitadores")
+
+# aplica em todas as variáveis
+for (v in variaveis){
+  dados1 <- aplica_depara(dados1, depara, v)
+}
+dados1$p13_info_coletadas
+```
+
+```{r,message=FALSE,warning=FALSE}
+dados1 <- dados1 %>%
+  mutate(p9_metodos = if_else(p8_acompanhamento == "Não", NA_character_, p9_metodos)) %>%
+  mutate(p11_nome_projeto = if_else(p10_possui_projeto != "Sim", NA_character_, p11_nome_projeto)) %>%
+  mutate(p12_periodicidade = if_else(p8_acompanhamento == "Não", NA_character_, p12_periodicidade)) %>%
+  mutate(p13_info_coletadas = if_else(p8_acompanhamento == "Não", NA_character_, p13_info_coletadas)) %>%
+  mutate(p16_utilizou_piance = if_else(p15_conhece_piance == "Não", NA_character_, p16_utilizou_piance)) %>%
+  mutate(p21_primeiros_passos_dissertativa = if_else(p8_acompanhamento == "Sim", NA_character_, p21_primeiros_passos_dissertativa)) 
+
+```
+
+
+```{r,message=FALSE,warning=FALSE}
+# Salvar tudo em um único arquivo Excel com múltiplas abas
+library(openxlsx)
+write.xlsx(list(
+  dados = dados1,
+  perguntas = dicionario,
+  depara  = depara 
+), file = "dados_egressos_completo_revisado.xlsx")
+```
+
+```{r,message=FALSE,warning=FALSE}
+# Inicialização
+tabela <- list()
+grafico1 <- list()
+grafico2 <- list()
+nuvem <- list()
+cont1 <- 2:ncol(dados1)
+#cont1 <- c(2:4,18)
+arquivos_temp1 <- character()
+arquivos_temp2 <- character()
+```
+
+```{r gerar_resultados_tabela,message=FALSE,warning=FALSE}
+for (cont in cont1) {
+# cont <- 3  # (comentado: linha de depuração removida)
+  var <- names(dados1)[cont]
+  titulo <- dicionario$descricao[dicionario$var == var]
+  tipo <- dicionario$tipo[dicionario$var == var]
+  categorias <- tryCatch(eval(parse(text = dicionario$categorias[dicionario$var == var])), error = function(e) NULL)
+
+    if (length(titulo) == 0) next
+  cat("\n\n###", titulo, "\n\n")
+
+    if ( tipo == "multipla_resposta")
+    {
+      respostas_sep <- strsplit(as.character(dados1[[var]]), ",") |> 
+      unlist() |> 
+      trimws()
+
+    respostas_sep <- factor(respostas_sep, levels = categorias)
+  
+      tab <- as.data.frame(table(respostas_sep)) |>
+      rename(variavel = respostas_sep, Freq = Freq) |>
+      filter(Freq > 0) |>
+      mutate(
+        freq_relativa = Freq / sum(Freq),
+        freq_percentual = label_percent(accuracy = 0.01, decimal.mark = ",")(freq_relativa)
+      )
+
+    tabela[[cont]] <- kbl(
+      tab %>% select(variavel, Freq, freq_percentual),
+      caption = table_nums(titulo),
+      col.names = c("Categorias", "N", "%")
+    ) |>
+      kable_classic(full_width = FALSE, html_font = "Cambria") |>
+      kable_styling("striped", full_width = FALSE)
+
+    grafico1[[cont]] <- cria_grafico_horizontal(tab, titulo, tamanho_rotulo = 40, tipo_frequencia = "absoluta", niveis_desejados=categorias,cor = "orange")
+    grafico2[[cont]] <- cria_grafico_horizontal(tab, titulo, tamanho_rotulo = 40, tipo_frequencia = "percentual",niveis_desejados=categorias, cor = "darkgreen")
+}
+  
+  else if (tipo == "nuvem") {
+    text_data <- na.exclude(dados1[[var]]) %>% trat()
+    nuvem[[cont]] <- cria_nuvem_palavras(text_data, titulo)
+}
+    else if(tipo == "escolha_unica"){
+    var_atual <- factor(dados1[[var]])
+
+    if (any(categorias %in% levels(var_atual))) {
+      var_atual <- fct_relevel(var_atual, categorias)
+    }
+
+    tab <- data.frame(variavel = var_atual) %>%
+      filter(!is.na(variavel)) %>%
+      group_by(variavel) %>%
+      summarise(Freq = dplyr::n(), .groups = "drop") %>%
+      filter(Freq > 0) %>%
+      mutate(
+        freq_relativa = Freq / sum(Freq),
+        freq_percentual = label_percent(accuracy = 0.01, decimal.mark = ",")(freq_relativa)
+      )
+
+    var <- names(dados1)[cont]
+    tabela[[cont]] <- cria_tabela_com_totais("Egressos - ", dados1[[cont]], titulo, casas_decimais = 2, var = var)
+    grafico1[[cont]] <- cria_grafico_horizontal(tab, titulo, tamanho_rotulo = 40, tipo_frequencia = "absoluta",niveis_desejados=categorias, cor = "orange")
+    grafico2[[cont]] <- cria_grafico_horizontal(tab, titulo, tamanho_rotulo = 40, tipo_frequencia = "percentual", niveis_desejados=categorias,cor = "darkgreen")
+    }
+    else {
+      var_atual <- factor(dados1[[var]])
+
+       tab <- data.frame(variavel = var_atual) %>%
+      filter(!is.na(variavel)) %>%
+      group_by(variavel) %>%
+      summarise(Freq = dplyr::n(), .groups = "drop") %>%
+      filter(Freq > 0) %>%
+      mutate(
+        freq_relativa = Freq / sum(Freq),
+        freq_percentual = label_percent(accuracy = 0.01, decimal.mark = ",")(freq_relativa)
+      )
+
+    var <- names(dados1)[cont]
+    tabela[[cont]] <- cria_tabela_com_totais( dados1[[cont]], titulo, casas_decimais = 2, var = var)
+    grafico1[[cont]] <- cria_grafico_horizontal(tab, titulo, tamanho_rotulo = 40, tipo_frequencia = "absoluta", niveis_desejados=categorias,cor = "orange")
+    grafico2[[cont]] <- cria_grafico_horizontal(tab, titulo, tamanho_rotulo = 40, tipo_frequencia = "percentual", niveis_desejados=categorias,cor = "darkgreen")
+    }
+  }
+  
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+arquivo_temp <- tempfile(fileext = ".Rmd")
+bloco <- ""
+
+for (p in cont1) {
+  var <- names(dados1)[p]
+  prefixo <- gsub('[^A-Za-z0-9_]+','_', var)
+  tipo <- dicionario$tipo[dicionario$var == var]
+  titulo <- glue("### {dicionario$descricao[dicionario$var == var]}\n\n")
+  
+if (!isTRUE(mostrar_titulos)) titulo <- ""
+  if (tipo == "nuvem") {
+    chunk <- glue(
+      "```{{r nuvem_{p}, echo=FALSE, message=FALSE, warning=FALSE, results='asis'}}\n",
+      "print(nuvem[[{p}]])\n",
+      "```"
+    )
+    
+  } else if (tipo == "multipla_resposta") {
+      chunk <- glue(
+        "```{{r grafs_{prefixo}_{p}, echo=FALSE, message=FALSE, warning=FALSE}}\n",
+        "safe_print_kbl(cria_tabela_sem_totais( variavel = dados1[[{p}]], titulo = dicionario$descricao[dicionario$var == \"{var}\"], casas_decimais = 2))\n",
+        "safe_print_plot(grafico1[[{p}]])\n",
+        "safe_print_plot(grafico2[[{p}]])\n",
+        "```"
+      )
+    } else {
+      chunk <- glue(
+        "```{{r grafs_{p}, echo=FALSE, message=FALSE, warning=FALSE}}\n",
+        "safe_print_kbl(cria_tabela_com_totais( variavel = dados1[[{p}]], titulo = dicionario$descricao[dicionario$var == \"{var}\"], casas_decimais = 2, nome_var = \"{var}\"))\n",
+        "safe_print_plot(grafico1[[{p}]])\n",
+        "safe_print_plot(grafico2[[{p}]])\n",
+        "```"
+      )
+    }
+  
+
+  bloco <- paste0(bloco, titulo, chunk, "\n\n")
+}
+
+writeLines(bloco, arquivo_temp)
+
+```
+
+```{r, child=arquivo_temp, echo=FALSE, message=FALSE, warning=FALSE}
+```

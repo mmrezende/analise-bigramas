@@ -1,0 +1,321 @@
+\documentclass[12pt,oneside,a4paper]{book}
+
+% === Idioma e fontes ===
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% babel e csquotes
+%\usepackage[brazil]{babel} %LIA
+%\usepackage{silence}  %LIA
+%\WarningFilter{tracklang}{No `datatool' support}  %LIA
+%\usepackage{csquotes}
+
+% fontes/matemática
+\usepackage{lmodern}        % <- fontes Latin Modern
+\usepackage{amsmath,amssymb}
+
+% babel e csquotes
+\usepackage[brazil]{babel} 
+\usepackage{csquotes}
+
+% === Página e margens ===
+\usepackage[a4paper,left=3cm,top=3cm,right=2cm,bottom=2cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{microtype}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{caption}
+%\DeclareCaptionType[fileext=loq]{quadro}[Quadro][Lista de Quadros] %LIA
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{booktabs} %LIA
+\usepackage{multirow} %LIA
+\usepackage{tabularx} % LIA
+\usepackage[export]{adjustbox} %LIA
+\usepackage{array} % LIA
+\usepackage{makecell} % %LIA
+
+ %Quebra automática de URLs em referências
+\usepackage[hyphens]{url}
+\usepackage{xurl} %LIA quebrar url
+\usepackage[hyphens]{url}
+%\usepackage{hyperref}
+\def\UrlBreaks{\do\/\do-\do_}  % permite quebra em barra, hífen e underscore
+\usepackage{longtable} %LIA
+\usepackage{booktabs} %LIA
+
+% === Hiperlinks ===
+\usepackage[hidelinks]{hyperref}
+\hypersetup{colorlinks = false, pdfborder = {0 0 0}} %LIA
+\AtBeginDocument{\color{black}}
+\pdfstringdefDisableCommands{%
+  \renewcommand{\MakeUppercase}[1]{##1}%
+}
+
+% Permite quebra em mais pontos dentro de URLs longas
+\def\UrlBreaks{\do\/\do-\do:}  %LIA
+
+% ==================== Títulos (titlesec) ====================
+\usepackage[explicit]{titlesec}
+
+% CAPÍTULO
+\titleformat{\chapter}[block]
+  {\bfseries\normalsize}{\thechapter}{1em}{\raggedright\MakeUppercase{#1}}
+\titlespacing*{\chapter}{0pt}{\baselineskip}{\baselineskip}
+
+% Capítulos sem número (ex.: Bibliografia) centralizados
+\titleformat{name=\chapter,numberless}[block]
+  {\bfseries\normalsize}{}{0pt}{\centering\MakeUppercase{#1}}
+\titlespacing*{name=\chapter,numberless}{0pt}{\baselineskip}{\baselineskip}
+
+\titleformat{\section}[block]
+  {\bfseries\normalsize}{\thesection}{1em}{#1}
+\titlespacing*{\section}{0pt}{\baselineskip}{\baselineskip}
+
+% SUBSEÇÃO
+\titleformat{\subsection}[block]
+  {\bfseries\normalsize}{\thesubsection}{1em}{#1}
+\titlespacing*{\subsection}{0pt}{\baselineskip}{\baselineskip}
+
+% SUBSUBSEÇÃO
+\titleformat{\subsubsection}[block]
+  {\bfseries\normalsize}{\thesubsubsection}{1em}{#1}
+\titlespacing*{\subsubsection}{0pt}{\baselineskip}{\baselineskip}
+
+% PARÁGRAFO + profundidades do sumário/numeração
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\titleformat{\paragraph}[block]
+  {\bfseries\normalsize}{\theparagraph}{1em}{#1}
+\titlespacing*{\paragraph}{0pt}{\baselineskip}{\baselineskip}
+
+% ==================== Sumário (tocloft) ====================
+\usepackage{tocloft}
+
+% Título do sumário sem \MakeUppercase (use o texto já em CAIXA ALTA)
+\renewcommand{\contentsname}{SUMÁRIO}
+\renewcommand{\cfttoctitlefont}{\hfill\normalsize\bfseries\MakeUppercase}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{1em}
+
+% Larguras/recuos do sumário
+\setlength{\cftchapnumwidth}{5.2em}
+\setlength{\cftsecnumwidth}{5.2em}
+\setlength{\cftsubsecnumwidth}{5.2em}
+\setlength{\cftsubsubsecnumwidth}{5.2em}
+\setlength{\cftchapindent}{0pt}
+\setlength{\cftsecindent}{0pt}
+\setlength{\cftsubsecindent}{0pt}
+\setlength{\cftsubsubsecindent}{0pt}
+
+% Fontes nas entradas
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\renewcommand{\cftsecfont}{\bfseries}
+\renewcommand{\cftsubsecfont}{\bfseries}
+\renewcommand{\cftsubsubsecfont}{\bfseries}
+
+% Pontilhado também nos capítulos
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+
+% Espaçamento uniforme
+\setlength{\cftbeforechapskip}{0pt}
+\setlength{\cftbeforesecskip}{0pt}
+\setlength{\cftbeforesubsecskip}{0pt}
+\setlength{\cftbeforesubsubsecskip}{0pt}
+
+% ==================== Quadros (novo float) + Lista de Quadros ====================
+
+% ==================== Quadros (numeração simples e contínua) ====================
+% ==================== Quadros (novo float) + Lista de Quadros ====================
+
+\usepackage{newfloat}
+\usepackage{chngcntr}
+\usepackage{caption}
+
+\DeclareFloatingEnvironment[
+  fileext=loq,
+  listname={LISTA DE QUADROS},
+  name={Quadro},
+  placement=htbp
+]{quadro}
+
+\floatstyle{plaintop}
+\restylefloat{quadro}
+
+\DeclareCaptionLabelFormat{quadro}{Quadro~#2~-- }
+\captionsetup[quadro]{labelformat=quadro,labelsep=space,justification=centering}
+
+% Formato da lista de quadros: "Quadro B.1 -- Título"
+\DeclareCaptionListFormat{quadrolist}{Quadro~#1~#2}
+\captionsetup[quadro]{listformat=quadrolist}
+
+
+% ==================== LISTAS (Figuras/Tabelas) ====================
+\renewcommand{\listfigurename}{LISTA DE FIGURAS}
+\renewcommand{\cftloftitlefont}{\hfill\normalsize\bfseries\centering\MakeUppercase}
+\renewcommand{\cftafterloftitle}{\hfill}
+
+\renewcommand{\listtablename}{LISTA DE TABELAS}
+\renewcommand{\cftlottitlefont}{\hfill\normalsize\bfseries\MakeUppercase}
+\renewcommand{\cftafterlottitle}{\hfill}
+
+\setlength{\fboxrule}{0.1pt} % espessura da linha LIA
+\setlength{\fboxsep}{2pt}    % espaço interno entre imagem e borda LIA
+
+\usepackage[acronym]{glossaries}
+\makeglossaries
+
+% === Definições das siglas ===
+\newacronym{anova}{ANOVA}{Análise de Variância}
+\newacronym{bow}{BOW}{\textit{Bag of Words}}
+\newacronym{cbow}{CBOW}{\textit{Continuous Bag of Words}}
+\newacronym{dbi}{DBI}{Índice de Davies-Bouldin}
+\newacronym{ead}{EaD}{Educação à Distância}
+\newacronym{na}{NA}{\textit{“Não se Aplica”}}
+\newacronym{pdi}{PDI}{Plano de Desenvolvimento Institucional}
+\newacronym{piace}{PIACE}{Programa Institucional de Acompanhamento do Egresso}
+\newacronym{pln}{PLN}{Processamento de Linguagem Natural}
+\newacronym{ppc}{PPCs}{Projetos Pedagógicos dos Cursos}
+\newacronym{pvdbow}{PV-DBOW}{\textit{Distributed Bag of Words}}
+\newacronym{pvdm}{PV-DM}{\textit{Distributed Memory}}
+\newacronym{rake}{RAKE}{\textit{Rapid Automatic Keyword Extraction}}
+\newacronym{sinaes}{SINAES}{Sistema Nacional de Avaliação da Educação Superior}
+\newacronym{mec}{MEC}{Ministério da Educação}
+\newacronym{ufmg}{UFMG}{Universidade Federal de Minas Gerais}
+\newacronym{ufmt}{UFMT}{Universidade Federal de Mato Grosso}
+\newacronym{usp}{USP}{Universidade de São Paulo}
+
+
+
+% ==================== CONTADORES (numeração contínua) ====================
+\usepackage{chngcntr} % necessário para \counterwithout
+
+% Figuras
+\counterwithout{figure}{chapter}
+\renewcommand{\thefigure}{\arabic{figure}}
+\DeclareCaptionLabelFormat{fig}{Figura~#2 --}
+\captionsetup[figure]{labelformat=fig,labelsep=space,name=Figura}
+
+
+\DeclareCaptionListFormat{figlist}{Figura~#1#2~--}
+\captionsetup[figure]{listformat=figlist}
+\setlength{\cftfignumwidth}{5em}  
+\captionsetup[figure]{position=top} %para por figuras em cima LIA
+
+% Tabelas
+\counterwithout{table}{chapter}
+\renewcommand{\thetable}{\arabic{table}}
+\DeclareCaptionLabelFormat{tab}{Tabela~#2 --}
+\captionsetup[table]{labelformat=tab,labelsep=space,name=Tabela}
+
+\DeclareCaptionListFormat{tablelist}{Tabela~#1#2~--}
+\captionsetup[table]{listformat=tablelist}
+\setlength{\cfttabnumwidth}{5em}  
+
+% ==================== Bibliografia (abntex2cite/BibTeX) ====================
+\usepackage[alf,abnt-repeated-author-omit=yes,abnt-etal-list=0]{abntex2cite}
+
+% ==================== Cabeçalho/Rodapé (fancyhdr) ====================
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyhead[R]{\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+\setlength{\headheight}{14.5pt}
+\addtolength{\topmargin}{-2.5pt}
+
+% ==================== Controle de páginas do pré-texto ====================
+\newcounter{pretextpages}
+% deixa o "et al." em itálico no abntex2cite
+
+% Deixa "et al." em itálico no abntex2cite  %% LIA
+% Deixa "et al." em itálico no abntex2cite
+\makeatletter
+\makeatother
+
+\usepackage{pdfpages} % para incluir apendice LIA
+
+\begin{document}
+
+% ========= PRÉ-TEXTO (sem número visível) =========
+\frontmatter
+\pagenumbering{gobble}
+\hypersetup{pageanchor=false}
+% páginas pré-textuais (\include{1capa}, \include{2contra}, ...)
+% Suas páginas pré-textuais
+\include{1capa}
+\include{2contra}
+\include{3ficha}
+\include{4aprova}
+%\include{5dedicatoria}
+%\include{6agradecimentos}
+%\include{7epigrafe}
+\include{8resumo}
+
+\cleardoublepage
+\hypersetup{pageanchor=true}
+% daqui em diante (sumário, capítulos, etc.)
+% Listas (ative conforme necessário)
+% --- Listas (cada uma em página própria) ---
+\cleardoublepage
+\listoffigures
+
+\cleardoublepage
+\listoftables
+
+\cleardoublepage
+\listofquadros
+
+\cleardoublepage
+\printglossary[type=\acronymtype, title={LISTA DE SIGLAS}]
+
+
+% === SUMÁRIO ===
+\cleardoublepage
+\tableofcontents
+
+
+\cleardoublepage                % fecha tudo do pré-texto (inclui página em branco se precisar)
+\setcounter{pretextpages}{\value{page}} % salva quantas páginas já foram usadas (conta a capa)
+% ========= TEXTO =========
+\mainmatter                     % book.cls zera para 1 aqui
+\setcounter{page}{\numexpr\value{pretextpages}-1\relax} % começa contando “tudo menos a capa”
+
+\include{C1Introducao}
+\include{C2Referencial}
+\include{C3Materiais}
+\include{C5Resultados}
+\include{C6Conclusão}   % evite acentos no nome do arquivo
+%\include{C5Cronograma}
+
+% ========= PÓS-TEXTO =========
+
+% --- Referências ---
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{\hspace*{4.2em} REFERÊNCIAS}%
+\renewcommand{\bibname}{REFERÊNCIAS}
+\bibliography{referencias}
+
+% --- Apêndices (opcional) ---
+% --- Apêndices ---
+\appendix
+
+% Numeração dos quadros nos apêndices: A.1, B.1, C.1...
+\counterwithin{quadro}{chapter}
+\renewcommand{\thequadro}{\thechapter.\arabic{quadro}}
+
+\include{P1Apendice}
+\include{P2Apendice}
+
+\end{document}

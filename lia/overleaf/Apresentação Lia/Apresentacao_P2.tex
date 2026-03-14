@@ -1,0 +1,136 @@
+\section{2. Referencial Teórico}
+
+\begin{frame}{Evolução do Acompanhamento de Egressos}
+\begin{itemize}\justifying
+  \item Início no Brasil nos anos 1970, com pesquisas pioneiras da UFC e UFRGS
+  \item Intensificação nos anos 1990 com diferentes estratégias de monitoramento
+  \item Reformas educacionais frente às demandas sociais e econômicas impulsionaram práticas contínuas \cite{paul2015acompanhamento}
+    \item A Portaria nº 646/1997 (MEC) recomendou às IES a implementação do acompanhamento de seus egressos \cite{brasil1997portaria646}.
+    \item A Lei nº 10.861/2004 tornou obrigatória a avaliação externa pelo \sinaes{} \cite{Brasil2004}
+    \item O \sinaes{} estabelece a avaliação institucional em diversas dimensões, incluindo o acompanhamento de egressos
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Instrumento de Avaliação Institucional}
+\begin{itemize}
+        \item Deve garantir mecanismos de acompanhamento de egressos
+        \item Deve garantir a atualização sistemática de informações
+        \item O uso dos dados deve subsidiar ações de melhoria em frente as demandas sociais e de mercado \cite{inep2017instrumento}
+    \item Evolução de pesquisas pontuais para uso de plataformas de monitoramento contínuo \cite{simon2017acoes}
+ \end{itemize}
+ \end{frame}
+
+\begin{frame}{\piace{} \ufmt{}}
+\begin{itemize}\justifying
+  \item Criado em 2023 para monitorar egressos e atender diretrizes do \sinaes{} e \pdi{}
+  \item Questionário aplicado a 21.473 presenciais e 1.790 EAD (egressos dos últimos 10 anos)
+  \item 2.273 respondentes de cursos presenciais
+  \item 145 respondentes de cursos EaD
+    \item Vínculo contínuo com a UFMT
+    \begin{itemize}
+        \item Participação em eventos institucionais
+        \item Continuidade em cursos de pós-graduação
+        \item Colaboração em projetos de pesquisa e extensão
+    \end{itemize}
+        \end{itemize}
+ \end{frame}
+
+\begin{frame}{Fragilidades e Potencialidades do \piace{}}
+    \begin{itemize}
+        \item Melhorar a Orientação de carreira
+        \item Melhorar o Suporte a estágios e oportunidades profissionais
+        \item Constitui ferramenta estratégica para avaliação institucional
+        \item Contribui para o aprimoramento contínuo da qualidade dos cursos
+        \item Reflete positivamente na formação e trajetória profissional dos egressos
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Questionários como Instrumento}
+\begin{itemize}\justifying
+  \item Vantagens: rapidez, padronização e alcance geográfico \cite{gil2008metodos}, especialmente quando aplicados por meios virtuais
+  \item Devem ser claros, objetivos e adequados ao perfil sociocultural \cite{saris2014design, loon2022advances}
+    \item Tipos de questões
+    \begin{itemize}
+        \item Respostas estruturadas: múltipla escolha, escalas de Likert, seleção única
+        \item Questões abertas: permitem percepções, opiniões e experiências de forma livre
+        \end{itemize}
+    \item Acessibilidade e ética na aplicação
+    \begin{itemize}
+        \item Garantia de confidencialidade e anonimato dos participantes
+        \item Redução de vieses de resposta e respeito aos princípios éticos \cite{loon2022advances}
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Mineração de Texto}
+\begin{itemize}\justifying
+  \item Extrai informação de grandes volumes de dados textuais \cite{miner2012textmining}
+  \item Pré-processamento: normalização, tokenização, lematização, remoção de \textit{stopwords}
+  \item Técnicas: análise de sentimentos, \textit{clustering}, classificação supervisionada \cite{pang2008opinion, manning2008introduction}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Extração de Palavras-Chave \rake{}}
+\textbullet~ baseia-se em frequência e coocorrência de palavras \cite{rose2010automatic} \\
+
+(i) segmenta-se o texto e delimitam-se os candidatos, excluindo-se \textit{stopwords}  \\
+(ii) Para cada palavra $w$, calcula-se a frequência $freq(w)$ e o grau $deg(w)$, sendo a soma das coocorrências de $w$ com outras palavras nos candidatos:
+\[
+score(w) = \frac{deg(w)}{freq(w)}.
+\]
+\textbullet~ O peso de um candidato a palavra-chave $c = (w_1, w_2, \dots, w_n)$ é:
+\[
+score(c) = \sum_{i=1}^{n} score(w_i).
+\]
+\end{frame}
+
+\begin{frame}{Representações e Modelos}
+\begin{itemize}
+\small
+    \item O \textit{Doc2Vec} é uma extensão do \textit{Word2Vec} - gera representações vetoriais de textos
+   \item O \pvdm{} utiliza os vetores das palavras presentes no contexto e um vetor do parágrafo para prever a próxima palavra 
+   \item O \pvdbow{} ignora o contexto local das palavras e tenta prever palavras aleatórias a partir do vetor de documento
+   \begin{itemize}
+      \scriptsize
+   \item Com vetores de documentos $D_d$, que representam o conteúdo semântico global
+   \item Com vetores de palavras $W_w$, aprendidos durante o treinamento
+   \item Ajusta os vetores com base na função de perda \cite{le2014distributed}
+\end{itemize}
+\end{itemize}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.25\textwidth]{Figuras/pvdbow_example.jpg}
+\caption*{Figura 1: modelo \pvdbow{} }
+\end{figure}
+\end{frame}
+
+\begin{frame}{Análise de Grafos e Clusterização de Louvain}
+\begin{itemize}\justifying
+  \item Grafos representam palavras (nós) e coocorrências (arestas)
+  \item Métrica de grau indica centralidade dos termos \cite{newman2010networks}
+  \item A clusterização de Louvain permite detectar comunidades maximizando a medida de modularidade \cite{blondel2008fast}
+  \item Compara-se a densidade de arestas dentro dos grupos com aquela esperada caso as conexões fossem aleatórias
+\item Valores próximos de 1 indicam estruturas comunitárias bem definidas
+\end{itemize}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.2\textwidth]{Figuras/P2/fig_grafo.png}
+\caption*{Figura 2: Grafo}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Medidas Complementares de avaliação de comunidades}
+\begin{itemize}
+    \item A medida \textit{Silhouette} pondera a coesão interna e a separação externa
+    \begin{itemize}
+        \item Valores próximos de $1$ indicam boa alocação do nó
+        \item Valores próximos de $0$ sugerem sobreposição entre comunidades
+        \item Valores negativos apontam para possível alocação inadequada \cite{rousseeuw1987silhouettes}
+    \end{itemize}
+    \item O \dbi{} relaciona a dispersão intra-\textit{cluster} com a separação
+inter-\textit{cluster}
+\begin{itemize}
+\item Valores baixos de \dbi{} indicam \textit{clusters} mais compactos e bem separados \cite{davies1979cluster}
+\end{itemize}
+\end{itemize}
+\end{frame}

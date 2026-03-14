@@ -1,0 +1,251 @@
+---
+title: "Análise de Questões Abertas - Clusters"
+author: "Equipe"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    code_folding: hide
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+# 1. Introdução
+Este relatório apresenta a análise das respostas abertas para seis questões dissertativas - clusterização
+
+```{r load, message=FALSE}
+source("1.1_setup.R")
+source("1.2_criardados.R")
+source("1.3_preparar_dados.R")
+source("1.4_top_palavras.R")
+source("2.1_nuvem.R")
+source("2.2_nuvem_bigramas.R")
+source("2.3_palavras_chave.R")
+source("2.4_nuvem_palavras_chave.R")
+#source("2.5_grafo_bigramas.R")
+source("3_doc2vec.R")
+source("4.1_cluster.R")
+source("4.3_nuvem_por_cluster.R")
+
+# Dados já tratados
+dados1 <- readRDS("dados1.rds")
+```
+
+```{r config}
+variaveis_abertas <- c(
+  "p17_dificuldades_dissertativa",
+  "p18_estrategiasa_dissertativa",
+  "p19_elementos_politica_dissertativa",
+  "p20_impacto_indicadores_dissertativa",
+  "p21_primeiros_passos_dissertativa",
+  "p22_comentario_final_dissertativa"
+)
+```
+
+# 2. Resultados por variável
+
+```{r loop, results='asis'}
+# Contadores globais
+figura_num <- 0
+tabela_num <- 0
+  set.seed(123)
+  
+for (i in seq_along(variaveis_abertas)) {
+  # reprodutibilidade
+  
+  var_str <- variaveis_abertas[i]
+  titulo  <- dicionario$descricao[dicionario$var == var_str]
+  if (length(titulo) == 0) titulo <- var_str
+  
+  cat("\n\n## Resultados -", titulo, "\n\n")
+  
+  # ------------------------------------------------------------
+  # Preparar dados
+  # ------------------------------------------------------------
+  tokens <- preparar_variavel(dados1, var_str, modelo_udpipe, padroes_descartar)
+  tokens_limpos <- tokens %>%
+    filter(!is.na(lemma), lemma != "",
+           !(tolower(lemma) %in% criar_stopwords("snowball")))
+  
+  dados_texto <- tokens_limpos %>%
+    group_by(doc_id) %>%
+    summarise(text = paste(lemma, collapse = " "), .groups = "drop") %>%
+    filter(str_count(text, "\\S+") >= 3)
+  
+  # ------------------------------------------------------------
+  # Loop de dimensões (5:30)
+  # ------------------------------------------------------------
+  metricas_var <- list()
+  detalhes_var <- list()
+  
+  for (dim in seq(5, 30, 5)) {
+    doc2vec_res <- treinar_doc2vec(dados_texto, vector_size = dim)
+    if (nrow(doc2vec_res$embeddings) == 0) next
+    
+   # rodar Louvain várias vezes e pegar o melhor
+rodadas <- 100
+res_louvain <- replicate(rodadas, {
+  cl <- clusterizar_louvain(doc2vec_res$embeddings)
+  if (is.null(cl$clusters)) return(NULL)
+  list(mod = cl$modularity, res = cl)
+}, simplify = FALSE)
+
+# remover execuções nulas
+res_louvain <- Filter(Negate(is.null), res_louvain)
+
+if (length(res_louvain) == 0) next
+
+# escolher o cluster com maior modularidade
+melhor <- res_louvain[[which.max(sapply(res_louvain, `[[`, "mod"))]]
+cluster_res <- melhor$res
+
+    
+    emb <- as.matrix(doc2vec_res$embeddings)
+    clusters <- cluster_res$clusters
+    
+    # métricas
+    modularidade <- cluster_res$modularity
+    sil <- tryCatch({
+      if (length(unique(clusters)) > 1 && min(table(clusters)) > 1) {
+        d <- dist(emb)
+        mean(cluster::silhouette(clusters, d)[, "sil_width"])
+      } else NA
+    }, error = function(e) NA)
+    
+    dbi <- tryCatch({
+      if (length(unique(clusters)) > 1) {
+        clusterCrit::intCriteria(emb, as.integer(clusters), "Davies_Bouldin")$davies_bouldin
+      } else NA
+    }, error = function(e) NA)
+    
+    metricas_var[[as.character(dim)]] <- tibble(
+      dimensao = dim,
+      n_clusters = cluster_res$num_clusters,
+      modularidade = modularidade,
+      silhouette = sil,
+      dbi = dbi
+    )
+    detalhes_var[[as.character(dim)]] <- list(
+      cluster_res = cluster_res,
+      cluster_df = data.frame(
+        doc_id  = as.character(names(cluster_res$clusters)),
+        cluster = as.integer(cluster_res$clusters),
+        stringsAsFactors = FALSE
+      )
+    )
+  }
+  
+  # ------------------------------------------------------------
+  # 1. Tabela de métricas
+  # ------------------------------------------------------------
+  metricas_final <- bind_rows(metricas_var)
+  cat("\n\n### Tabela de métricas por dimensão\n\n")
+  print(knitr::kable(formatar_tabela(metricas_final), align = "c"))
+  
+  # ------------------------------------------------------------
+  # 2. Melhor dimensão (modularidade > silhouette > dbi)
+  # ------------------------------------------------------------
+  melhor_dim <- metricas_final %>%
+    arrange(desc(modularidade), desc(silhouette), dbi) %>%
+    slice(1) %>%
+    pull(dimensao)
+  
+  cat("\n\n**Melhor dimensão encontrada:**", melhor_dim, "\n\n")
+  
+  # ------------------------------------------------------------
+  # 3. Gráfico de métricas
+  # ------------------------------------------------------------
+  metricas_plot <- metricas_final %>%
+    pivot_longer(-c(dimensao, n_clusters), names_to = "metrica", values_to = "valor")
+  
+  grafico <- ggplot(metricas_plot, aes(x = dimensao, y = valor, color = metrica)) +
+    geom_line(size = 1) + geom_point(size = 2) +
+    facet_wrap(~metrica, scales = "free_y") +
+    labs(title = paste("Métricas por dimensão -", titulo),
+         x = "Dimensão", y = "Valor da métrica") +
+    theme_minimal() + theme(legend.position = "none")
+  
+  salvar_figura_p3(grafico, "metricas", titulo = titulo, var_str = var_str)
+  
+  # ------------------------------------------------------------
+  # 4. Resultados com a melhor dimensão
+  # ------------------------------------------------------------
+  det <- detalhes_var[[as.character(melhor_dim)]]
+  cluster_df <- det$cluster_df
+  cluster_res <- det$cluster_res
+  
+  cat("\n\n**Número de clusters:**", cluster_res$num_clusters, "\n\n")
+  print(knitr::kable(cluster_df %>% count(cluster, name = "n_documentos"),
+                     caption = "Número de documentos por cluster"))
+  
+  # tokens + clusters
+  tokens_clusters <- tokens_limpos %>%
+    left_join(cluster_df, by = "doc_id") %>%
+    filter(!is.na(cluster))
+  
+  clusters_validos <- sort(unique(tokens_clusters$cluster))
+  
+ for (cl in clusters_validos) {
+  cat("\n\n### Cluster", cl, "\n\n")
+  
+exemplos <- dados_texto %>%
+  left_join(cluster_df, by = "doc_id") %>%
+  filter(cluster == cl)
+
+# selecionar até 3 exemplos
+exemplos <- exemplos %>% slice_sample(n = min(3, nrow(exemplos)))
+
+if (nrow(exemplos) > 0) {
+  cat("**Exemplos de discursos:**\n\n")
+  for (j in seq_len(nrow(exemplos))) {
+    cat("-", exemplos$text[j], "\n")
+  }
+  cat("\n")
+} else {
+  cat("_Nenhum exemplo disponível para este cluster._\n\n")
+}
+  
+  # Palavras-chave (RAKE)
+  chaves_cl <- palavras_chave(tokens_clusters %>% filter(cluster == cl),
+                              metodo = "snowball", top_n = 15)
+  
+  if (nrow(chaves_cl) >= 3) {
+    cat("**Palavras-chave (RAKE):**\n\n")
+    for (kw in head(chaves_cl$keyword, 5)) {
+      cat("- ", kw, "\n")
+    }
+    cat("\n")
+  } else {
+    cat("⚠️ Nenhuma palavra-chave encontrada neste cluster.\n\n")
+  }
+  
+  # Nuvem de palavras
+  freq_palavras <- tokens_clusters %>%
+    filter(cluster == cl) %>%
+    count(lemma, sort = TRUE)
+  
+  if (nrow(freq_palavras) > 0) {
+    salvar_figura_p3(function() {
+      wordcloud(
+        words = freq_palavras$lemma,
+        freq = freq_palavras$n,
+        min.freq = 1,
+        random.order = FALSE,
+        colors = RColorBrewer::brewer.pal(8, "Dark2"),
+        scale = c(4, 0.8)
+      )
+    }, paste0("nuvem_cluster", cl),
+       titulo = paste0(titulo, " - Cluster ", cl, " (", n_docs, " docs)"),
+       var_str = var_str,
+       width = 8, height = 6)
+  }
+}
+
+}
+
+
+
+
+```

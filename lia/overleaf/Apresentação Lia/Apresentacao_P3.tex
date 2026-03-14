@@ -1,0 +1,22 @@
+\section{3. Material e Métodos}
+
+\begin{frame}{Coleta de Dados}
+\begin{itemize}\justifying
+  \item A \ufmt{}, fundada em 1970, possui 93 cursos de graduação presenciais
+  \item Campi: Araguaia, Cuiabá (sede), Sinop e Várzea Grande
+  \item População-alvo: coordenações de todos os cursos presenciais.
+  \item Questionário aplicado entre 11 de junho e 02 de setembro de 2025 via plataforma digital (\textit{Google Forms})
+  \item 9 perguntas objetivas + 6 dissertativas
+  \item Incluiu práticas utilizadas, setores envolvidos e uso dos resultados
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Análise de Dados}
+\begin{itemize}\justifying
+  \item Estatísticas descritivas das perguntas objetivas
+  \item Textos pré-processados: remoção de pontuações e \textit{stopwords}, lematização dos textos
+  \item Mineração de texto com \textit{Doc2Vec} (modelo \pvdbow{})
+  \item Extração de palavras-chave via \rake{}
+  \item Uso do método de clusterização de Louvain para agrupar discursos semelhantes
+\end{itemize}
+\end{frame}

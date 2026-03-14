@@ -1,0 +1,171 @@
+---
+title: "Análise de Questões Abertas - Parte II"
+author: "Equipe"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    code_folding: hide
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+
+# Limpar ambiente
+rm(list = ls())
+knitr::clean_cache()
+
+# Carregar pacotes e funções auxiliares
+source("1.1_setup.R")
+source("1.2_criardados.R")
+source("1.3_preparar_dados.R")   # aqui está o preparar_variavel antigo revisado
+source("1.4_top_palavras.R")
+source("2.1_nuvem.R")
+source("2.2_nuvem_bigramas.R")
+source("2.3_palavras_chave.R")
+source("2.4_nuvem_palavras_chave.R")
+source("2.51_grafo_bigramas.R")
+
+# Dados já tratados
+dados1 <- readRDS("dados1.rds")
+
+# Questões abertas
+variaveis_abertas <- c(
+  "p17_dificuldades_dissertativa",
+  "p18_estrategiasa_dissertativa",
+  "p19_elementos_politica_dissertativa",
+  "p20_impacto_indicadores_dissertativa",
+  "p21_primeiros_passos_dissertativa",
+  "p22_comentario_final_dissertativa"
+)
+
+# Contadores globais
+tabela_num <- 0
+figura_num <- 0
+```
+
+```{r loop, results='asis'}
+#for (i in seq_along(variaveis_abertas)) {
+for (i in 1:6) {
+  var_str <- variaveis_abertas[i]
+  titulo  <- dicionario$descricao[dicionario$var == var_str]
+
+  cat("\n\n## Análise da variável:", titulo, "\n\n")
+
+  # -------------------------------
+  # 0. Preparação
+  # -------------------------------
+  tokens <- preparar_variavel(dados1, var_str, modelo_udpipe, padroes_descartar)
+
+  # -------------------------------
+  # 1. Palavras frequentes
+  # -------------------------------
+  df <- top_palavras(tokens, metodo = "snowball", top_n = 20)
+  if (is.data.frame(df) && nrow(df) > 0) {
+    tabela_num <- tabela_num + 1
+    exportar_tabela_latex_p2(df, tabela_num, var_str, titulo,
+      caption = paste("Top Palavras (remoção de stopwords) -", titulo))
+    salvar_figura_p2(
+      ggplot(df, aes(x = reorder(lemma, freq), y = freq)) +
+        geom_col(fill = "darkgreen") + coord_flip() +
+        labs(x = "", y = "Frequência", 
+             title = paste("Top Palavras -", titulo)),
+      "palavras_snowball", titulo, var_str
+    )
+  } else {
+    cat("⚠️ Nenhuma palavra frequente encontrada.<br>\n\n")
+  }
+
+  # -------------------------------
+  # 2. Bigramas frequentes
+  # -------------------------------
+  big <- top_bigramas(tokens, metodo = "snowball", top_n = 20)
+  if (is.data.frame(big) && nrow(big) > 0) {
+    tabela_num <- tabela_num + 1
+    exportar_tabela_latex_p2(big, tabela_num, var_str, titulo,
+      caption = paste("Top Bigramas (remoção de stopwords) -", titulo))
+    salvar_figura_p2(
+      ggplot(big, aes(x = reorder(bigrama, freq), y = freq)) +
+        geom_col(fill = "purple") + coord_flip() +
+        labs(x = "", y = "Frequência", 
+             title = paste("Top Bigramas -", titulo)),
+      "bigramas_snowball", titulo, var_str
+    )
+  } else {
+    cat("⚠️ Nenhum bigrama frequente encontrado.<br>\n\n")
+  }
+
+  # -------------------------------
+  # 3. Nuvem de Palavras
+  # -------------------------------
+  figura_num <- figura_num + 1
+  salvar_figura_p2(
+    recordPlot({ nuvem_geral(tokens, metodo = "snowball") }),
+    paste0("nuvem_palavras_snowball_", figura_num), 
+    paste("Nuvem de Palavras -", titulo), var_str
+  )
+  nuvem_geral(tokens, metodo = "snowball")
+
+  # -------------------------------
+  # 4. Nuvem de Bigramas (inclui freq = 1)
+  # -------------------------------
+  figura_num <- figura_num + 1
+  salvar_figura_p2(
+    recordPlot({ nuvem_bigramas(tokens, metodo = "snowball", min_freq = 1) }),
+    paste0("nuvem_bigramas_snowball_", figura_num), 
+    paste("Nuvem de Bigramas -", titulo), var_str
+  )
+
+  rake_com <- palavras_chave(tokens, metodo = "snowball", top_n = 15) %>%
+    arrange(desc(rake), desc(freq)) %>% head(5)
+  if (is.data.frame(rake_com) && nrow(rake_com) >= 3) {
+    tabela_num <- tabela_num + 1
+    exportar_tabela_latex_p2(rake_com, paste0("2.", tabela_num), var_str, titulo,
+      caption = paste("Tabela 2.", tabela_num, 
+                      "- Palavras-chave (RAKE, com stopwords) -", titulo))
+  }
+
+    
+  # -------------------------------
+  # 5. Grafo de Bigramas
+  # -------------------------------
+  big_todos <- top_bigramas(tokens, metodo = "snowball", top_n = Inf)$data
+
+  if (!is.null(big_todos) && nrow(big_todos) > 0) {
+    network <- big_todos %>%
+      tidyr::separate(bigrama, c("word1", "word2"), sep = " ") %>%
+      dplyr::filter(!is.na(word1), !is.na(word2)) %>%
+      dplyr::filter(n > 1) %>%
+      igraph::graph_from_data_frame()
+
+    V(network)$grau <- igraph::degree(network)
+
+    p_com <- ggraph(network, layout = "fr") +
+      geom_edge_link(
+        edge_colour = "lightblue",
+        arrow = grid::arrow(type = "closed", length = unit(.15, "inches"))
+      ) +
+      geom_node_point(aes(size = grau), color = "red") +
+      geom_node_text(aes(label = name), repel = TRUE) +
+      theme_void() +
+      ggtitle(paste("", ""))
+
+    print(p_com)
+    salvar_figura_p2(
+      p_com,
+      paste0("grafo_bigramas_snowball_", var_str),
+      paste("", ""),
+      ""
+    )
+  } else {
+    cat("⚠️ Nenhum bigrama suficiente para o grafo.<br>\n\n")
+  }
+}
+
+
+```
+
+```{r}
+dados1
+```
+
